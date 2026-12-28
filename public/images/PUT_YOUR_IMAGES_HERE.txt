@@ -1,0 +1,1 @@
+Extract all 51 JPEG images from your WhatsApp zip file directly into this folder (public/images/).
