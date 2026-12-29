@@ -1,38 +1,35 @@
 "use client";
-import { useEffect, useState } from "react";
 
-const money = (value, currency) => new Intl.NumberFormat("en-PK", { style: "currency", currency, maximumFractionDigits: 0 }).format(value || 0);
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import ProductCard from "@/components/ProductCard";
 
-export default function Shop({ initialSiteName = "M.S. Aroma" }) {
-  const [products, setProducts] = useState([]); const [currency, setCurrency] = useState("PKR"); const [siteName, setSiteName] = useState(initialSiteName);
-  const [cart, setCart] = useState({}); const [form, setForm] = useState({ name: "", email: "", phone: "", address: "" });
-  const [message, setMessage] = useState(""); const [loading, setLoading] = useState(true); const [sending, setSending] = useState(false);
-  useEffect(() => { fetch("/api/products").then((r) => r.json()).then((data) => { setProducts(data.products || []); setCurrency(data.currency || "PKR"); setSiteName(data.siteName || initialSiteName); }).catch(() => setMessage("The collection could not be loaded. Please try again.")).finally(() => setLoading(false)); }, [initialSiteName]);
-  const cartItems = products.filter((p) => cart[p._id]).map((p) => ({ ...p, quantity: cart[p._id] }));
-  const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  async function checkout(event) {
-    event.preventDefault(); setSending(true); setMessage("");
-    try {
-      const response = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, items: cartItems.map((item) => ({ id: item._id, quantity: item.quantity })) }) });
-      const result = await response.json();
-      if (!response.ok) { setMessage(result.error || "Your order could not be submitted."); return; }
-      setCart({}); setForm({ name: "", email: "", phone: "", address: "" }); setMessage(`Thank you. Your order #${result.orderId.slice(-6)} has been received.`);
-      const refreshed = await fetch("/api/products").then((r) => r.json()); setProducts(refreshed.products || []);
-    } catch { setMessage("Your order could not be submitted. Please try again."); }
-    finally { setSending(false); }
-  }
-  return <div className="mx-auto max-w-[1320px] px-5 pb-20 pt-12 md:px-10 md:pt-16">
-    <div className="mb-10 border-b border-[#e5e3dc] pb-8 md:mb-14 md:flex md:items-end md:justify-between"><div><p className="eyebrow">{siteName} · The fragrance wardrobe</p><h1 className="editorial-serif mt-3 text-5xl md:text-6xl">The collection</h1><p className="mt-4 max-w-lg text-sm leading-6 text-[#77786e]">Considered scents for every version of you. Find the one that feels like yours.</p></div><p className="mt-6 text-[10px] uppercase tracking-[.16em] text-[#929187] md:mt-0">Complimentary delivery over PKR 5,000</p></div>
-    {message && <p role="status" className="glass-panel mb-6 px-4 py-3 text-sm text-[#535741]">{message}</p>}
-    {loading ? <div className="py-24 text-center text-sm text-[#77786e]">Opening the collection…</div> : <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_350px]">
-      <section className="grid content-start gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-label="Fragrance products">
-        {products.map((p, index) => <article key={p._id} className="glass-panel group overflow-hidden p-2"><div className="relative aspect-[4/4.8] overflow-hidden bg-[#eceae3]"><img src={p.image || "/images/fragrance-launch-banner.jpeg"} alt={p.name} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.035]" />{index === 0 && <span className="absolute left-3 top-3 bg-[#f7f6f2]/90 px-3 py-2 text-[9px] uppercase tracking-[.15em] backdrop-blur-sm">A house favourite</span>}</div>{p.images?.length > 0 && <div className="mt-2 flex gap-2">{p.images.map((image) => <img key={image} src={image} alt={`${p.name} detail`} className="h-12 w-12 object-cover" />)}</div>}<div className="flex items-start justify-between gap-3 border-b border-[#e5e3dc] px-2 py-4"><div><p className="eyebrow text-[9px]">{p.category}</p><h2 className="editorial-serif mt-1 text-2xl">{p.name}</h2><p className="mt-2 line-clamp-2 text-xs leading-5 text-[#77786e]">{p.description}</p></div><p className="whitespace-nowrap pt-1 text-xs">{money(p.price, currency)}</p></div><button disabled={cart[p._id] >= p.stock} onClick={() => setCart({ ...cart, [p._id]: Math.min(p.stock, (cart[p._id] || 0) + 1) })} className="mx-2 mb-2 mt-3 flex w-[calc(100%-1rem)] items-center justify-between border border-[#d8d6ce] bg-white/30 px-4 py-3 text-[10px] uppercase tracking-[.15em] backdrop-blur-sm transition hover:border-[#535741] hover:bg-white/60 disabled:cursor-not-allowed disabled:opacity-50"><span>{cart[p._id] ? `In your bag · ${cart[p._id]}` : "Add to bag"}</span><span>＋</span></button></article>)}
-        {!products.length && <div className="border border-dashed border-[#d8d6ce] px-8 py-16 text-center sm:col-span-2 xl:col-span-3"><p className="editorial-serif text-3xl">A new edit is on its way.</p><p className="mt-3 text-sm text-[#77786e]">Please check back soon for the collection.</p></div>}
-      </section>
-      <aside className="glass-panel h-fit p-5 md:p-6 lg:sticky lg:top-28"><p className="eyebrow">Your selection</p><h2 className="editorial-serif mt-2 text-3xl">The bag <span className="ml-1 text-base text-[#929187]">({cartItems.reduce((sum, item) => sum + item.quantity, 0)})</span></h2>
-        {!cartItems.length ? <div className="my-7 border-y border-[#e1dfd7] py-7 text-sm text-[#77786e]">Your bag is waiting for something lovely.</div> : <><div className="my-5 divide-y divide-[#dedcd4]">{cartItems.map((item) => <div key={item._id} className="flex justify-between gap-4 py-4 text-sm"><span>{item.name}<span className="ml-2 text-[#929187]">× {item.quantity}</span></span><div className="flex items-center gap-3"><span>{money(item.price * item.quantity, currency)}</span><button aria-label={`Remove ${item.name}`} onClick={() => setCart({ ...cart, [item._id]: 0 })} className="text-lg text-[#929187] hover:text-[#24251f]">×</button></div></div>)}</div><p className="flex justify-between border-t border-[#dedcd4] py-4 text-sm"><span>Subtotal</span><span>{money(total, currency)}</span></p>
-          <form onSubmit={checkout} className="space-y-3"><p className="mb-3 text-[10px] uppercase tracking-[.14em] text-[#77786e]">Cash on delivery</p>{[["name", "Full name", "text"], ["phone", "Phone number", "tel"], ["email", "Email (optional)", "email"]].map(([key, label, type]) => <input key={key} type={type} placeholder={label} required={key !== "email"} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="admin-input" />)}<textarea placeholder="Delivery address" required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="admin-input min-h-20" /><button disabled={sending} className="editorial-button w-full disabled:opacity-50">{sending ? "Placing order…" : "Place your order"}<span>↗</span></button></form></>}
-      </aside>
-    </div>}
+const filters = ["All fragrances", "For him", "For her", "Unisex"];
+function matchesCategory(product, filter) {
+  if (filter === "All fragrances") return true;
+  const words = String(product.category || "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  if (filter === "For him") return words.some((word) => ["men", "man", "male", "masculine"].includes(word));
+  if (filter === "For her") return words.some((word) => ["women", "woman", "female", "feminine"].includes(word));
+  return words.includes("unisex");
+}
+
+export default function Shop({ initialSiteName = "M.S. Aroma", category = "", query = "", sort = "" }) {
+  const [products, setProducts] = useState([]); const [currency, setCurrency] = useState("PKR"); const [siteName, setSiteName] = useState(initialSiteName); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
+  useEffect(() => { fetch("/api/products").then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((data) => { setProducts(data.products || []); setCurrency(data.currency || "PKR"); setSiteName(data.siteName || initialSiteName); }).catch(() => setError("The collection could not be loaded. Please try again.")).finally(() => setLoading(false)); }, [initialSiteName]);
+  const normalizedCategory = category.toLowerCase();
+  const active = normalizedCategory === "men" ? "For him" : normalizedCategory === "women" ? "For her" : normalizedCategory === "unisex" ? "Unisex" : "All fragrances";
+  const filtered = useMemo(() => {
+    let result = products.filter((product) => matchesCategory(product, active) && `${product.name} ${product.description || ""} ${product.category || ""}`.toLowerCase().includes(query.toLowerCase()));
+    if (sort === "popular") result = [...result].sort((a, b) => (b.unitsSold || 0) - (a.unitsSold || 0));
+    return result;
+  }, [products, active, query, sort]);
+  const title = query ? `Results for “${query}”` : sort === "popular" ? "Most loved scents" : active === "All fragrances" ? "The collection" : active;
+  return <div className="mx-auto max-w-[1440px] px-4 pb-20 pt-9 md:px-8 md:pt-14">
+    <section className="relative mb-8 overflow-hidden border border-white/75 bg-[radial-gradient(ellipse_at_84%_18%,rgba(194,187,153,.32),transparent_35%),linear-gradient(130deg,rgba(255,255,255,.82),rgba(241,239,230,.56))] px-6 py-9 shadow-[0_22px_60px_rgba(45,43,33,.06)] sm:px-10 md:mb-12 md:px-14 md:py-12"><div className="relative z-10 max-w-2xl"><p className="eyebrow">{siteName} · The fragrance wardrobe</p><h1 className="editorial-serif mt-3 text-5xl leading-[.98] md:text-7xl">{title}</h1><p className="mt-4 max-w-lg text-sm leading-6 text-[#77786e]">Considered scents for every version of you. Find the one that feels like yours.</p></div><div aria-hidden="true" className="absolute -right-14 -top-20 h-72 w-72 rounded-full border border-white/70 bg-white/10 shadow-[inset_0_0_45px_rgba(255,255,255,.65)] backdrop-blur-xl md:right-16 md:top-1/2 md:-translate-y-1/2"><div className="absolute inset-8 rounded-full border border-white/65"/><div className="absolute inset-[4.5rem] rounded-full bg-[radial-gradient(circle_at_35%_25%,rgba(255,255,255,.9),rgba(119,123,90,.14)_42%,rgba(40,39,31,.2))] shadow-[0_15px_30px_rgba(45,43,33,.12)]"/></div></section>
+    <div className="horizontal-scroll mb-8 flex gap-2 overflow-x-auto pb-2">{filters.map((filter) => { const value = filter === "All fragrances" ? "" : filter === "For him" ? "men" : filter === "For her" ? "women" : "unisex"; const href = value ? `/shop?category=${value}` : "/shop"; return <Link key={filter} href={href} className={`whitespace-nowrap border px-4 py-2.5 text-[9px] uppercase tracking-[.14em] transition ${active === filter ? "border-[#24251f] bg-[#24251f] text-white shadow-sm" : "border-white/80 bg-white/35 text-[#77786e] backdrop-blur-md hover:border-[#777b5a] hover:text-[#535741]"}`}>{filter}</Link>; })}<Link href="/shop?sort=popular" className={`whitespace-nowrap border px-4 py-2.5 text-[9px] uppercase tracking-[.14em] transition ${sort === "popular" ? "border-[#24251f] bg-[#24251f] text-white" : "border-white/80 bg-white/35 text-[#77786e] hover:border-[#777b5a]"}`}>Top selling</Link></div>
+    <div className="mb-5 flex items-center justify-between border-b border-[#e5e3dc] pb-3"><p className="eyebrow">{loading ? "Preparing your edit" : `${filtered.length} fragrances`}</p><p className="hidden text-[9px] uppercase tracking-[.14em] text-[#929187] sm:block">Complimentary delivery over PKR 5,000</p></div>
+    {error && <p role="alert" className="glass-panel p-5 text-sm text-[#8d4f45]">{error}</p>}
+    {loading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{[0,1,2,3].map((item) => <div key={item} className="glass-panel aspect-[4/5.8] animate-pulse bg-white/30" />)}</div> : filtered.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{filtered.map((product, index) => <ProductCard key={product._id} product={product} index={index} />)}</div> : !error && <div className="glass-panel px-6 py-16 text-center"><p className="editorial-serif text-3xl">This edit is still taking shape.</p><p className="mt-3 text-sm text-[#77786e]">Try another fragrance or explore the full collection.</p><Link href="/shop" className="editorial-button editorial-button-outline mt-6">View all scents</Link></div>}
+    <section className="glass-panel glass-shine relative mt-16 grid overflow-hidden bg-[#e7e5da]/75 md:grid-cols-[1fr_1fr]"><div className="relative min-h-64 overflow-hidden"><img src="/images/roqan-lifestyle.jpeg" alt="A quiet moment with Roqan fragrance" className="absolute inset-0 h-full w-full object-cover"/><div className="absolute inset-0 bg-gradient-to-r from-black/10 to-transparent"/></div><div className="relative flex flex-col justify-center px-6 py-9 sm:px-10 md:px-12"><p className="eyebrow">A signature that stays</p><h2 className="editorial-serif mt-3 text-4xl leading-tight md:text-5xl">A little ritual.<br/>A lasting impression.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-[#77786e]">Make a moment your own with a fragrance chosen for the way you want to feel.</p><Link href="/gallery" className="mt-6 self-start border-b border-[#777b5a] pb-2 text-[9px] uppercase tracking-[.15em]">Discover our world ↗</Link></div></section>
   </div>;
 }

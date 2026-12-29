@@ -5,7 +5,7 @@ export async function generateMetadata() {
   return { title: "The collection" };
 }
 
-export default async function ShopPage() {
+export default async function ShopPage({ searchParams }) {
   const { siteName } = await getSiteSettings();
-  return <Shop initialSiteName={siteName} />;
+  return <Shop initialSiteName={siteName} category={searchParams?.category || ""} query={searchParams?.q || ""} sort={searchParams?.sort || ""} />;
 }

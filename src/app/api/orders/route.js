@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/db";
+import { sendOrderNotification } from "@/lib/order-notification";
 
 export async function POST(request) {
   const body = await request.json();
@@ -31,5 +32,11 @@ export async function POST(request) {
     await Promise.all(reserved.map((item) => db.collection("products").updateOne({ _id: item.productId }, { $inc: { stock: item.quantity } })));
     throw error;
   }
-  return NextResponse.json({ ok: true, orderId: result.insertedId.toString() }, { status: 201 });
+  let emailNotificationSent = false;
+  try {
+    emailNotificationSent = await sendOrderNotification({ orderId: result.insertedId.toString(), customer, items, total });
+  } catch (error) {
+    console.error("Order was saved, but its email notification could not be sent:", error?.message || "Email request failed");
+  }
+  return NextResponse.json({ ok: true, orderId: result.insertedId.toString(), emailNotificationSent }, { status: 201 });
 }
