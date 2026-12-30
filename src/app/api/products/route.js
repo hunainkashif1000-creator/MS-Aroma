@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb, serialize } from "@/lib/db";
+import { defaultSiteSettings } from "@/lib/site-settings";
 export const dynamic = "force-dynamic";
 export async function GET() {
   const db = await getDb();
@@ -10,5 +11,5 @@ export async function GET() {
   const sold = new Map(sales.map((item) => [String(item._id), item.unitsSold]));
   const ranked = products.map((product) => ({ ...product, unitsSold: sold.get(String(product._id)) || 0 }));
   const settings = await db.collection("settings").findOne({ _id: "site" });
-  return NextResponse.json(serialize({ products: ranked, currency: settings?.currency || "PKR", siteName: settings?.siteName || "M.S. Aroma" }));
+  return NextResponse.json(serialize({ products: ranked, currency: settings?.currency || "PKR", siteName: settings?.siteName || "M.S. Aroma", productColumns: settings?.productColumns || 4, cardStyle: settings?.cardStyle || "glass", motion: settings?.motion !== false, shopCategories: settings?.shopCategories || defaultSiteSettings.shopCategories }));
 }

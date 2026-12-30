@@ -58,7 +58,7 @@ export function StorefrontProvider({ children }) {
     finally { setSending(false); }
   }
 
-  return <StoreContext.Provider value={{ add, change, remove, items, count, total, currency, openCart: () => { setMessage(""); setOpen(true); }, closeCart: () => setOpen(false), showCart: open }}>
+  return <StoreContext.Provider value={{ add, change, remove, items, count, total, currency, cartLoaded, openCart: () => { setMessage(""); setOpen(true); }, closeCart: () => setOpen(false), showCart: open }}>
     {children}
     {open && <div className="drawer-backdrop fixed inset-0 z-[100] bg-[#171812]/45 backdrop-blur-[3px]" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <aside role="dialog" aria-modal="true" aria-labelledby="bag-title" className="drawer-panel absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col border-l border-white/70 bg-[#f8f7f2]/95 px-5 pb-5 pt-5 shadow-2xl backdrop-blur-2xl sm:px-7">
