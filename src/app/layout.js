@@ -24,7 +24,7 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="antialiased" style={style} data-theme-mode={theme.mode || "light"} data-card-style={settings.cardStyle || "glass"} data-motion={settings.motion !== false}>
-        <StorefrontProvider>
+        <StorefrontProvider initialBagName={settings.bagName}>
           <SiteHeader siteName={siteName} settings={settings} />
           <main>{children}</main>
           {settings.showFooter !== false && <footer className="mt-24 border-t border-[var(--line)] bg-[var(--paper)]">

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { formatMoney, useStorefront } from "@/components/Storefront";
 
 export default function ProductCard({ product, index = 0 }) {
-  const cardRef = useRef(null); const { add, currency } = useStorefront();
+  const cardRef = useRef(null); const { add, currency, bagName } = useStorefront();
   function tilt(event) {
     if (!cardRef.current || event.pointerType !== "mouse") return;
     const rect = cardRef.current.getBoundingClientRect(); const x = (event.clientX - rect.left) / rect.width - .5; const y = (event.clientY - rect.top) / rect.height - .5;
@@ -19,7 +19,7 @@ export default function ProductCard({ product, index = 0 }) {
       {product.stock <= 3 && <span className="absolute bottom-3 left-3 bg-[#24251f]/75 px-3 py-1.5 text-[8px] uppercase tracking-[.14em] text-white backdrop-blur-md">Almost gone</span>}
     </Link>
     <div className="px-2 pb-2 pt-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/product/${product._id}`} className="editorial-serif block truncate text-[1.35rem] leading-tight">{product.name}</Link><p className="mt-1 line-clamp-2 min-h-8 text-[11px] leading-4 text-[#77786e]">{product.description || "A considered fragrance, crafted to stay with you."}</p></div><span className="whitespace-nowrap pt-1 text-[11px]">{formatMoney(product.price, currency)}</span></div>
-      <div className="mt-4 flex items-center gap-2"><Link href={`/product/${product._id}`} className="flex-1 border-b border-[#d9d7ce] py-2 text-[9px] uppercase tracking-[.13em] text-[#77786e] transition hover:text-[#24251f]">Discover scent <span className="float-right text-[#777b5a]">↗</span></Link><button disabled={!product.stock} onClick={() => add(product)} aria-label={`Add ${product.name} to bag`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d5d3c9] bg-white/45 text-lg transition hover:border-[#777b5a] hover:bg-[#777b5a] hover:text-white disabled:opacity-40">+</button></div>
+      <div className="mt-4 flex items-center gap-2"><Link href={`/product/${product._id}`} className="flex-1 border-b border-[#d9d7ce] py-2 text-[9px] uppercase tracking-[.13em] text-[#77786e] transition hover:text-[#24251f]">Discover scent <span className="float-right text-[#777b5a]">↗</span></Link><button disabled={!product.stock} onClick={() => add(product)} aria-label={`Add ${product.name} to ${bagName}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d5d3c9] bg-white/45 text-lg transition hover:border-[#777b5a] hover:bg-[#777b5a] hover:text-white disabled:opacity-40">+</button></div>
     </div>
   </article>;
 }

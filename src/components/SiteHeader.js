@@ -10,6 +10,7 @@ const primaryLinks = [{ label: "Home", href: "/" }, { label: "All scents", href:
 export default function SiteHeader({ siteName, settings = {} }) {
   const pathname = usePathname(); const router = useRouter();
   const { count, cartLoaded, openCart } = useStorefront();
+  const [bagName, setBagName] = useState(settings.bagName || "bag");
   const [menuOpen, setMenuOpen] = useState(false); const [searchOpen, setSearchOpen] = useState(false); const [query, setQuery] = useState("");
   const [bagAdded, setBagAdded] = useState(false); const previousCart = useRef({ count, cartLoaded }); const bagTimer = useRef(null);
   useEffect(() => {
@@ -21,6 +22,11 @@ export default function SiteHeader({ siteName, settings = {} }) {
     bagTimer.current = setTimeout(() => setBagAdded(false), 2600);
   }, [count, cartLoaded]);
   useEffect(() => () => clearTimeout(bagTimer.current), []);
+  useEffect(() => {
+    const updateBagName = (event) => { if (typeof event.detail?.bagName === "string") setBagName(event.detail.bagName || "bag"); };
+    window.addEventListener("site-settings-updated", updateBagName);
+    return () => window.removeEventListener("site-settings-updated", updateBagName);
+  }, []);
   const home = pathname === "/";
   const links = [...primaryLinks.slice(0, 2), ...(settings.shopCategories || []).filter((item) => item.enabled !== false).map((item) => ({ label: item.label, href: `/shop?category=${encodeURIComponent(item.slug)}` })), primaryLinks[2]];
   function search(event) { event.preventDefault(); router.push(`/shop?q=${encodeURIComponent(query)}`); setSearchOpen(false); setMenuOpen(false); }
@@ -34,11 +40,11 @@ export default function SiteHeader({ siteName, settings = {} }) {
       <div className="hidden items-center gap-4 xl:flex 2xl:gap-6">{links.map((link) => <Link key={link.label} href={link.href} className={`relative py-2 text-[9px] uppercase tracking-[.15em] transition after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform hover:after:scale-x-100 ${((link.href === "/" && home) || (link.href === "/shop" && pathname === "/shop") || (link.href === "/gallery" && pathname === "/gallery")) ? "opacity-100" : "opacity-75 hover:opacity-100"}`}>{link.label}</Link>)}</div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         <button onClick={() => setSearchOpen((value) => !value)} aria-label="Search fragrances" aria-expanded={searchOpen} className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-white/15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-[19px] w-[19px]"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2"/></svg></button>
-        <button onClick={openCart} aria-label={bagAdded ? `Added to bag, ${count} items` : `Open shopping bag, ${count} items`} className={`bag-button flex h-10 items-center gap-2 rounded-full border border-current/25 px-3 text-[9px] uppercase tracking-[.12em] transition hover:bg-white/15 ${bagAdded ? "bag-button-added" : ""}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-[18px] w-[18px]"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span className="hidden sm:inline">Bag</span>{bagAdded && <span className="bag-added-label">Added</span>}<span className={`bag-count grid h-5 min-w-5 place-items-center rounded-full bg-current/10 px-1 text-[9px] ${bagAdded ? "bag-count-added" : ""}`}>{count}</span></button>
+        <button onClick={openCart} aria-label={bagAdded ? `Added to ${bagName}, ${count} items` : `Open shopping ${bagName}, ${count} items`} className={`bag-button flex h-10 items-center gap-2 rounded-full border border-current/25 px-3 text-[9px] uppercase tracking-[.12em] transition hover:bg-white/15 ${bagAdded ? "bag-button-added" : ""}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-[18px] w-[18px]"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span className="hidden sm:inline">{bagName}</span>{bagAdded && <span className="bag-added-label">Added</span>}<span className={`bag-count grid h-5 min-w-5 place-items-center rounded-full bg-current/10 px-1 text-[9px] ${bagAdded ? "bag-count-added" : ""}`}>{count}</span></button>
         <button onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"} className="grid h-10 w-10 place-items-center rounded-full border border-current/20 xl:hidden"><span className="text-lg leading-none">{menuOpen ? "×" : "☰"}</span></button>
       </div>
     </nav>
     {searchOpen && <form onSubmit={search} className="absolute inset-x-0 top-full z-20 border-t border-white/30 bg-[#f8f7f2]/90 p-4 text-[#24251f] shadow-xl backdrop-blur-2xl"><div className="mx-auto flex max-w-3xl gap-3"><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the fragrance wardrobe" aria-label="Search products" className="admin-input !rounded-none"/><button className="editorial-button">Search</button></div></form>}
-    {menuOpen && <div className="absolute inset-x-0 top-full z-20 border-t border-white/20 bg-[#f8f7f2]/95 px-5 py-4 text-[#24251f] shadow-xl backdrop-blur-2xl xl:hidden"><div className="mx-auto grid max-w-2xl grid-cols-2 gap-1">{[...links, { label: "Top selling", href: "/shop?sort=popular" }].map((link) => <Link key={link.label} onClick={() => setMenuOpen(false)} href={link.href} className="border-b border-[#e5e3dc] px-2 py-3 text-[10px] uppercase tracking-[.14em]">{link.label}<span className="float-right text-[#777b5a]">&#8599;</span></Link>)}<Link href="/admin" onClick={() => setMenuOpen(false)} className="border-b border-[#e5e3dc] px-2 py-3 text-[10px] uppercase tracking-[.14em]">Store management<span className="float-right text-[#777b5a]">&#8599;</span></Link></div></div>}
+    {menuOpen && <div className="absolute inset-x-0 top-full z-20 border-t border-white/20 bg-[#f8f7f2]/95 px-5 py-4 text-[#24251f] shadow-xl backdrop-blur-2xl xl:hidden"><div className="mx-auto grid max-w-2xl grid-cols-2 gap-1">{[...links, { label: "Top selling", href: "/shop?sort=popular" }].map((link) => <Link key={link.label} onClick={() => setMenuOpen(false)} href={link.href} className="border-b border-[#e5e3dc] px-2 py-3 text-[10px] uppercase tracking-[.14em]">{link.label}<span className="float-right text-[#777b5a]">&#8599;</span></Link>)}</div></div>}
   </header>;
 }
