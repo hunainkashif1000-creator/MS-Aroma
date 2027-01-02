@@ -1,8 +1,6 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
+import { saveMedia } from "@/lib/media";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,9 +14,6 @@ export async function POST(request) {
   const extension = file && types[file.type];
   if (!extension) return NextResponse.json({ error: "Use a JPG, PNG, WebP, or GIF image." }, { status: 400 });
   if (file.size < 1 || file.size > 10 * 1024 * 1024) return NextResponse.json({ error: "Images must be 10 MB or smaller." }, { status: 413 });
-  const filename = `${randomUUID()}.${extension}`;
-  const directory = path.join(process.cwd(), "storage", "banner-uploads");
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+  const filename = await saveMedia({ buffer: await file.arrayBuffer(), type: file.type }, extension);
   return NextResponse.json({ ok: true, url: `/api/media/${filename}` });
 }

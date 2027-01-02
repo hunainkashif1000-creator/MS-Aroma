@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { saveMedia } from "@/lib/media";
 import { defaultSiteSettings } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
@@ -28,10 +26,7 @@ export async function POST(request) {
   if (!config) return NextResponse.json({ error: "Use a JPG, PNG, WebP, GIF, MP4, or WebM file." }, { status: 400 });
   if (file.size < 1 || file.size > config.limit) return NextResponse.json({ error: config.extension === "mp4" || config.extension === "webm" ? "Videos must be 80 MB or smaller." : "Images must be 10 MB or smaller." }, { status: 413 });
 
-  const filename = `${randomUUID()}.${config.extension}`;
-  const directory = path.join(process.cwd(), "storage", "banner-uploads");
-  await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+  const filename = await saveMedia({ buffer: await file.arrayBuffer(), type: file.type }, config.extension);
   const url = `/api/media/${filename}`;
   const db = await getDb();
   await db.collection("settings").updateOne(
